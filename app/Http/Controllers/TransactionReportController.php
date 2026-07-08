@@ -32,34 +32,20 @@ class TransactionReportController extends Controller
 
     /** @noinspection DuplicatedCode */
     function getDataTable(Request $request) {
-        $dateRange = $request->input('dateRange');
         $searchKeyword = $request->input('searchKeyword');
         $searchCategory = $request->input('searchCategory');
 
-        // Get dateRange
-        $startDate = date('Y-m-d 00:00:00');
-        $endDate = date('Y-m-d 23:59:59');
+        // Resolve date range from startDate/endDate inputs (with fallback to today)
+        $startDate = date('Y-m-d 00:00:00.000000');
+        $endDate   = date('Y-m-d 23:59:59.999999');
 
-        if (strlen($dateRange) > 0 ) {
-            // Split by -
-            $splittedDate = explode('-', $dateRange);
+        $startDateInput = $request->input('startDate');
+        $endDateInput   = $request->input('endDate');
 
-            $xStartDate = trim($splittedDate[0]);
-            $splitXStartDate = explode('/', $xStartDate);
-
-            $splitXStartDateDay = $splitXStartDate[1];
-            $splitXStartDateMonth = $splitXStartDate[0];
-            $splitXStartDateYear = $splitXStartDate[2];
-
-            $xEndDate = trim($splittedDate[1]);
-            $splitXEndDate = explode('/', $xEndDate);
-
-            $splitXEndDateDay = $splitXEndDate[1];
-            $splitXEndDateMonth = $splitXEndDate[0];
-            $splitXEndDateYear = $splitXEndDate[2];
-
-            $startDate = $splitXStartDateYear.'-'.$splitXStartDateMonth.'-'.$splitXStartDateDay.' 00:00:00';
-            $endDate = $splitXEndDateYear.'-'.$splitXEndDateMonth.'-'.$splitXEndDateDay.' 23:59:59';
+        if (!empty($startDateInput) && !empty($endDateInput)
+            && $startDateInput !== 'undefined' && $endDateInput !== 'undefined') {
+            $startDate = $startDateInput . '.000000';
+            $endDate   = $endDateInput   . '.999999';
         }
 
         // If searchKeyword is not defined
