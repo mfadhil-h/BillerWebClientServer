@@ -679,6 +679,8 @@
                                     <label for="trxDate" class="col-sm-4 col-form-label">Transaction Date</label>
                                     <div class="col-sm-8">
                                         <input type="text" class="form-control pull-right" id="trxDate">
+                                        <input type="hidden" name="start_date" id="start_date" />
+                                        <input type="hidden" name="end_date" id="end_date" />
                                     </div>
                                 </div>
 
@@ -699,6 +701,40 @@
                                     <label for="searchKeyword" class="col-sm-4 col-form-label">Search Keyword</label>
                                     <div class="col-sm-8" id="input-text">
                                         <input type="text" class="form-control pull-right" id="searchKeyword">
+                                    </div>
+                                </div>
+
+                                <div class="form-group row">
+                                    <label class="col-sm-4 col-form-label">Trx. Code</label>
+                                    <div class="col-sm-8 text-left">
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodePostpaidInquiry" value="pasti-inquiry" checked>
+                                            <label class="custom-control-label" for="trxCodePostpaidInquiry">POSTPAID INQUIRY</label>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodePostpaidPayment" value="pasti-pembayaran" checked>
+                                            <label class="custom-control-label" for="trxCodePostpaidPayment">POSTPAID PAYMENT</label>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodePrepaidInquiry" value="pasti-prabayar:inquiry" checked>
+                                            <label class="custom-control-label" for="trxCodePrepaidInquiry">PREPAID INQUIRY</label>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodePrepaidPurchase" value="pasti-prabayar:purchase" checked>
+                                            <label class="custom-control-label" for="trxCodePrepaidPurchase">PREPAID PURCHASE</label>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodeRefund" value="REFUND">
+                                            <label class="custom-control-label" for="trxCodeRefund">REFUND</label>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodeCheckStatus" value="pasti-cek-status">
+                                            <label class="custom-control-label" for="trxCodeCheckStatus">CHECK STATUS</label>
+                                        </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodeCheckBalance" value="pasti-cek-balance">
+                                            <label class="custom-control-label" for="trxCodeCheckBalance">CHECK BALANCE</label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -794,13 +830,43 @@
 @section('jscript')
     <script>
         $(document).ready(function () {
+            function getSelectedTrxCodeFilters() {
+                let selected = $('.trx-code-filter:checked').map(function () {
+                    return $(this).val()
+                }).get()
+
+                if (selected.length === 0) {
+                    return ['__none__']
+                }
+
+                return selected
+            }
+
+            let defaultStartDate = moment().startOf('day')
+            let defaultEndDate = moment().endOf('day')
+            $('#start_date').val(defaultStartDate.format('YYYY-MM-DD HH:mm:ss'))
+            $('#end_date').val(defaultEndDate.format('YYYY-MM-DD HH:mm:ss'))
+
             let tableView = $('#tableView').DataTable({
                     processing: true,
                     serverSide: true,
                     searching: false,
+                    ordering: false,
+                    deferRender: true,
                     pageLength: 200,
                     lengthMenu: [[10, 25, 50, 100, 200], [10, 25, 50, 100, 200]],
-                    ajax: "/tblTransaction?clientId=" + $('#clientId').val(),
+                    ajax: {
+                        url: "/tblTransaction",
+                        data: function (d) {
+                            d.clientId = $('#clientId').val()
+                            d.dateRange = $('#trxDate').val()
+                            d.searchKeyword = $('#searchKeyword').val()
+                            d.searchCategory = $('#searchCategory').val()
+                            d.startDate = $('#start_date').val()
+                            d.endDate = $('#end_date').val()
+                            d.trxCodeFilters = getSelectedTrxCodeFilters()
+                        }
+                    },
                     columns: [
                         { data: 'trx_datetime', name: 'Date Time'},
                         { data: 'tracecode', name: 'Trace Code'},
@@ -829,14 +895,23 @@
             )
 
             $('#btnView').on('click', function () {
-                tableView.ajax.url('/tblTransaction?clientId=' + $('#clientId').val() + '&dateRange=' + $('#trxDate').val() +
-                '&searchKeyword=' + $('#searchKeyword').val() + '&searchCategory=' + $('#searchCategory').val()).load()
+                tableView.ajax.reload()
             })
 
             $('#trxDate').daterangepicker({
                 opens: 'left',
+                startDate: defaultStartDate,
+                endDate: defaultEndDate,
+                timePicker: true,
+                timePicker24Hour: true,
+                timePickerSeconds: true,
+                timePickerIncrement: 1,
+                locale: {
+                    format: 'YYYY-MM-DD HH:mm:ss'
+                }
             }, function(start, end, label) {
-                //console.log("A new date selection was made: " + start.format('YYYY-MM-DD') + ' to ' + end.format('YYYY-MM-DD'));
+                $('#start_date').val(start.format('YYYY-MM-DD HH:mm:ss'));
+                $('#end_date').val(end.format('YYYY-MM-DD HH:mm:ss'));
             });
 
             $('#btnExportToCSV').on('click', function() {
@@ -851,6 +926,9 @@
                 formData.append('trxDate', $('#trxDate').val())
                 formData.append('searchCategory', $('#searchCategory').val())
                 formData.append('searchKeyword', $('#searchKeyword').val())
+                formData.append('trxCodeFilters', JSON.stringify(getSelectedTrxCodeFilters()))
+                formData.append('startDate', $('#start_date').val())
+                formData.append('endDate', $('#end_date').val())
 
                 $.ajax({
                     type: 'POST',

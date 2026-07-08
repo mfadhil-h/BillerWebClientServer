@@ -193,15 +193,58 @@ class TransactionReportController extends Controller
         // Split trxDate
         $splittedTrxDate = explode('-', $trxDate);
 
-        $dateStart = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[0]))->format('Y-m-d 00:00:00');
-        $dateEnd = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[1]))->format('Y-m-d 23:59:59');
+        //$dateStart = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[0]))->format('Y-m-d 00:00:00');
+        //$dateEnd = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[1]))->format('Y-m-d 23:59:59');
+        $dateStart = $request->input('startDate') . '.000000';
+        $dateEnd = $request->input('endDate') . '.999999';
 
         $searchCategory = $request->input('searchCategory');
         $searchKeyword = $request->input('searchKeyword');
+        $trxCodeFiltersRaw = $request->input('trxCodeFilters');
+
+        $trxCodeFilters = [];
+        if (is_array($trxCodeFiltersRaw)) {
+            $trxCodeFilters = $trxCodeFiltersRaw;
+        } else if (is_string($trxCodeFiltersRaw) && strlen(trim($trxCodeFiltersRaw)) > 0) {
+            $decoded = json_decode($trxCodeFiltersRaw, true);
+            if (is_array($decoded)) {
+                $trxCodeFilters = $decoded;
+            } else {
+                $trxCodeFilters = array_filter(array_map('trim', explode(',', $trxCodeFiltersRaw)), function ($v) {
+                    return strlen($v) > 0;
+                });
+            }
+        }
+
+        if (count($trxCodeFilters) === 0) {
+            $trxCodeFilters = ['pasti-inquiry', 'pasti-pembayaran', 'pasti-prabayar:inquiry', 'pasti-prabayar:purchase'];
+        }
+
+        $trxCodeFilterMap = [
+            'pasti-inquiry'          => 'POI',
+            'pasti-pembayaran'       => 'POP',
+            'pasti-prabayar:inquiry' => 'PRI',
+            'pasti-prabayar:purchase'=> 'PRP',
+            'REFUND'                 => 'RFD',
+            'pasti-cek-status'       => 'CST',
+            'pasti-cek-balance'      => 'CBL',
+            '__none__'               => 'NONE'
+        ];
+        $trxCodeFilterCodes = array_map(function ($filter) use ($trxCodeFilterMap) {
+            return $trxCodeFilterMap[$filter] ?? $filter;
+        }, $trxCodeFilters);
+
+        $searchParameter = $searchCategory . '|tc=' . implode(',', $trxCodeFilterCodes);
 
         $requestorEmail = Auth::user()->email;
 
-        $requestId = $requestorEmail.'-'.date('YmdHisS').'-'.$clientId;
+        if ($clientId == 'MNA20041404435') {
+            $requestId = 'REPORT_BPJS_MITRACOMM_' . DateTime::createFromFormat('Y-m-d H:i:s', $request->input('startDate'))->format('Ymd') . '_' . date('YmdHisS');
+        } else if ($clientId == 'MILN20250902182856') {
+            $requestId = 'REPORT_PLN_MITRACOMM_' . DateTime::createFromFormat('Y-m-d H:i:s', $request->input('startDate'))->format('Ymd') . '_' . date('YmdHisS');
+        } else {
+            $requestId = $requestorEmail . '-' . date('YmdHisS') . '-' . $clientId;
+        }
 
         // Insert
         $insertResult = DB::table('report_request_transaction')
@@ -213,17 +256,17 @@ class TransactionReportController extends Controller
                 'end_datetime' => $dateEnd,
                 'client_id' => $clientId,
                 'search_keyword' => $searchKeyword,
-                'search_parameter' => $searchCategory,
+                'search_parameter' => $searchParameter,
                 'is_generated' => false,
                 'file_path' => $requestId
             ]);
 
         if ($insertResult) {
-            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || SUCCESS || REPORT FOR CLIENT ID: ".$clientId.", TRX DATETIME: ".$dateStart.' - '.$dateEnd.', SEARCH KEYWORD: '.$searchKeyword.', SEARCH CATEGORY: '.$searchCategory, $request->getHttpHost());
+            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || SUCCESS || REPORT FOR CLIENT ID: " . $clientId . ", TRX DATETIME: " . $dateStart . ' - ' . $dateEnd . ', SEARCH KEYWORD: ' . $searchKeyword . ', SEARCH CATEGORY: ' . $searchParameter, $request->getHttpHost());
 
             return 0;
         } else {
-            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || FAILED || REPORT FOR CLIENT ID: ".$clientId.", TRX DATETIME: ".$dateStart.' - '.$dateEnd.', SEARCH KEYWORD: '.$searchKeyword.', SEARCH CATEGORY: '.$searchCategory, $request->getHttpHost());
+            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || FAILED || REPORT FOR CLIENT ID: " . $clientId . ", TRX DATETIME: " . $dateStart . ' - ' . $dateEnd . ', SEARCH KEYWORD: ' . $searchKeyword . ', SEARCH CATEGORY: ' . $searchParameter, $request->getHttpHost());
 
             return -1;
         }
@@ -247,7 +290,7 @@ class TransactionReportController extends Controller
         return DataTables::of($dataExported)
             ->addIndexColumn()
             ->addColumn('action', function($row){
-                if ($row->is_generated === true) {
+                if ($row->is_generated === true && !empty($row->file_path)) {
                     return '<a href="getExcelReport/'.$row->file_path.'" class="edit btn btn-success btn-sm">Download</a>';
                 } else {
                     return '';
@@ -271,8 +314,14 @@ class TransactionReportController extends Controller
     {
         // $filename = $filename.'.xlsx';
         Log::debug('Filename: '.$filename);
+        $filename = basename($filename);
+        $path = storage_path('app/public/trxreport/'.$filename);
 
-        return \response()->download(storage_path('app/public/trxreport/'.$filename));
+        if (!is_file($path)) {
+            abort(404);
+        }
+
+        return \response()->download($path);
     }
 
     /**
@@ -282,8 +331,14 @@ class TransactionReportController extends Controller
     {
         // $filename = $filename.'.xlsx';
         Log::debug('Filename: '.$filename);
+        $filename = basename($filename);
+        $path = storage_path('app/public/trxreport/'.$filename);
 
-        return \response()->download(storage_path('app/public/trxreport/'.$filename));
+        if (!is_file($path)) {
+            abort(404);
+        }
+
+        return \response()->download($path);
     }
 
     function generateCSV(Request $request) {
@@ -295,18 +350,57 @@ class TransactionReportController extends Controller
         // Split trxDate
         $splittedTrxDate = explode('-', $trxDate);
 
-        $dateStart = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[0]))->format('Y-m-d 00:00:00');
-        $dateEnd = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[1]))->format('Y-m-d 23:59:59');
+        //$dateStart = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[0]))->format('Y-m-d 00:00:00');
+        //$dateEnd = DateTime::createFromFormat('m/d/Y', trim($splittedTrxDate[1]))->format('Y-m-d 23:59:59');
+        $dateStart = $request->input('startDate') . '.000000';
+        $dateEnd = $request->input('endDate') . '.999999';
 
         $searchCategory = $request->input('searchCategory');
         $searchKeyword = $request->input('searchKeyword');
+        $trxCodeFiltersRaw = $request->input('trxCodeFilters');
+
+        $trxCodeFilters = [];
+        if (is_array($trxCodeFiltersRaw)) {
+            $trxCodeFilters = $trxCodeFiltersRaw;
+        } else if (is_string($trxCodeFiltersRaw) && strlen(trim($trxCodeFiltersRaw)) > 0) {
+            $decoded = json_decode($trxCodeFiltersRaw, true);
+            if (is_array($decoded)) {
+                $trxCodeFilters = $decoded;
+            } else {
+                $trxCodeFilters = array_filter(array_map('trim', explode(',', $trxCodeFiltersRaw)), function ($v) {
+                    return strlen($v) > 0;
+                });
+            }
+        }
+
+        if (count($trxCodeFilters) === 0) {
+            $trxCodeFilters = ['pasti-inquiry', 'pasti-pembayaran', 'pasti-prabayar:inquiry', 'pasti-prabayar:purchase'];
+        }
+
+        $trxCodeFilterMap = [
+            'pasti-inquiry'          => 'POI',
+            'pasti-pembayaran'       => 'POP',
+            'pasti-prabayar:inquiry' => 'PRI',
+            'pasti-prabayar:purchase'=> 'PRP',
+            'REFUND'                 => 'RFD',
+            'pasti-cek-status'       => 'CST',
+            'pasti-cek-balance'      => 'CBL',
+            '__none__'               => 'NONE'
+        ];
+        $trxCodeFilterCodes = array_map(function ($filter) use ($trxCodeFilterMap) {
+            return $trxCodeFilterMap[$filter] ?? $filter;
+        }, $trxCodeFilters);
+
+        $searchParameter = $searchCategory . '|tc=' . implode(',', $trxCodeFilterCodes);
 
         $requestorEmail = Auth::user()->email;
 
         if ($clientId == 'MNA20041404435') {
-            $requestId = 'REPORT_BPJS_MITRACOMM_'.DateTime::createFromFormat('Y-m-d 00:00:00', $dateStart)->format('Ymd') . '_' .date('YmdHisS');
+            $requestId = 'REPORT_BPJS_MITRACOMM_' . DateTime::createFromFormat('Y-m-d H:i:s', $request->input('startDate'))->format('Ymd') . '_' . date('YmdHisS');
+        } else if ($clientId == 'MILN20250902182856') {
+            $requestId = 'REPORT_PLN_MITRACOMM_' . DateTime::createFromFormat('Y-m-d H:i:s', $request->input('startDate'))->format('Ymd') . '_' . date('YmdHisS');
         } else {
-            $requestId = $requestorEmail.'-'.date('YmdHisS').'-'.$clientId;
+            $requestId = $requestorEmail . '-' . date('YmdHisS') . '-' . $clientId;
         }
 
         // Insert
@@ -319,17 +413,17 @@ class TransactionReportController extends Controller
                 'end_datetime' => $dateEnd,
                 'client_id' => $clientId,
                 'search_keyword' => $searchKeyword,
-                'search_parameter' => $searchCategory,
+                'search_parameter' => $searchParameter,
                 'is_generated' => false,
                 'file_path' => $requestId
             ]);
 
         if ($insertResult) {
-            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || SUCCESS || REPORT FOR CLIENT ID: ".$clientId.", TRX DATETIME: ".$dateStart.' - '.$dateEnd.', SEARCH KEYWORD: '.$searchKeyword.', SEARCH CATEGORY: '.$searchCategory, $request->getHttpHost());
+            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || SUCCESS || REPORT FOR CLIENT ID: " . $clientId . ", TRX DATETIME: " . $dateStart . ' - ' . $dateEnd . ', SEARCH KEYWORD: ' . $searchKeyword . ', SEARCH CATEGORY: ' . $searchParameter, $request->getHttpHost());
 
             return 0;
         } else {
-            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || FAILED || REPORT FOR CLIENT ID: ".$clientId.", TRX DATETIME: ".$dateStart.' - '.$dateEnd.', SEARCH KEYWORD: '.$searchKeyword.', SEARCH CATEGORY: '.$searchCategory, $request->getHttpHost());
+            Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "REPORT_EXPORT_CSV", "SAVE CSV EXPORT REQUEST || FAILED || REPORT FOR CLIENT ID: " . $clientId . ", TRX DATETIME: " . $dateStart . ' - ' . $dateEnd . ', SEARCH KEYWORD: ' . $searchKeyword . ', SEARCH CATEGORY: ' . $searchParameter, $request->getHttpHost());
 
             return -1;
         }
