@@ -48,6 +48,25 @@ class TransactionReportController extends Controller
             $endDate   = $endDateInput   . '.999999';
         }
 
+        // Parse trxCodeFilters
+        $trxCodeFiltersRaw = $request->input('trxCodeFilters');
+        $trxCodeFilters = [];
+        if (is_array($trxCodeFiltersRaw)) {
+            $trxCodeFilters = $trxCodeFiltersRaw;
+        } else if (is_string($trxCodeFiltersRaw) && strlen(trim($trxCodeFiltersRaw)) > 0) {
+            $decoded = json_decode($trxCodeFiltersRaw, true);
+            if (is_array($decoded)) {
+                $trxCodeFilters = $decoded;
+            } else {
+                $trxCodeFilters = array_filter(array_map('trim', explode(',', $trxCodeFiltersRaw)), function ($v) {
+                    return strlen($v) > 0;
+                });
+            }
+        }
+        if (count($trxCodeFilters) === 0) {
+            $trxCodeFilters = ['pasti-inquiry', 'pasti-pembayaran', 'pasti-prabayar:inquiry', 'pasti-prabayar:purchase'];
+        }
+
         // If searchKeyword is not defined
         if ($searchKeyword === 'undefined' || strlen($searchKeyword) === 0) {
             $searchKeyword = '';
@@ -98,10 +117,12 @@ class TransactionReportController extends Controller
                 ->leftJoin('client', 'trx.client_id', '=', 'client.client_id')
                 ->where('trx_datetime', '>=', $startDate)
                 ->where('trx_datetime', '<', $endDate)
-                // ->where($searchField, '=', $searchKeyword)
-		->where($searchField, 'like','%'.$searchKeyword.'%')
-                ->where('trx.client_id', '=', $clientId)
-                ->select('trx.tracecode', 'trx.trx_datetime', 'client_name', 'trx.product_code', 'trx.transaction_code', 'query_code', 'acc_number_01 as acc_number', 'acc_number_02',
+                ->where($searchField, 'like','%'.$searchKeyword.'%')
+                ->where('trx.client_id', '=', $clientId);
+
+            $this->applyClientTrxCodeFilter($data, $trxCodeFilters);
+
+            $data = $data->select('trx.tracecode', 'trx.trx_datetime', 'client_name', 'trx.product_code', 'trx.transaction_code', 'query_code', 'acc_number_01 as acc_number', 'acc_number_02',
                     'acc_number_03', 'serial_number', 'trx.final_trx_status', 'trs.description as status_name', 'reference_code', 'ref01', 'ref02', 'ref03', 'before_balance', 'deduction', 'after_balance',
                     'prepaid_client_price', 'postpaid_nominal', 'postpaid_adminfee_total_to_enduser',
                     'postpaid_adminfee_share_to_client')
@@ -116,8 +137,11 @@ class TransactionReportController extends Controller
                 ->leftJoin('client', 'trx.client_id', '=', 'client.client_id')
                 ->where('trx_datetime', '>=', $startDate)
                 ->where('trx_datetime', '<', $endDate)
-                ->where('trx.client_id', '=', $clientId)
-                ->select('trx.tracecode', 'trx.trx_datetime', 'client_name', 'trx.product_code', 'trx.transaction_code', 'query_code', 'acc_number_01 as acc_number', 'acc_number_02',
+                ->where('trx.client_id', '=', $clientId);
+
+            $this->applyClientTrxCodeFilter($data, $trxCodeFilters);
+
+            $data = $data->select('trx.tracecode', 'trx.trx_datetime', 'client_name', 'trx.product_code', 'trx.transaction_code', 'query_code', 'acc_number_01 as acc_number', 'acc_number_02',
                     'acc_number_03', 'serial_number', 'trx.final_trx_status', 'trs.description as status_name', 'reference_code', 'ref01', 'ref02', 'ref03', 'before_balance', 'deduction', 'after_balance',
                     'prepaid_client_price', 'postpaid_nominal', 'postpaid_adminfee_total_to_enduser')
                 ->orderBy('trx.trx_datetime', 'desc');
@@ -140,6 +164,8 @@ class TransactionReportController extends Controller
                     return 'CHECK STATUS';
                 } else if($row->transaction_code === 'pasti-cek-balance') {
                     return 'CHECK BALANCE';
+                } else if($row->transaction_code === 'TOP_UP') {
+                    return 'TOPUP';
                 } else {
                     return '';
                 }
@@ -214,6 +240,7 @@ class TransactionReportController extends Controller
             'REFUND'                 => 'RFD',
             'pasti-cek-status'       => 'CST',
             'pasti-cek-balance'      => 'CBL',
+            'TOP_UP'                 => 'TPU',
             '__none__'               => 'NONE'
         ];
         $trxCodeFilterCodes = array_map(function ($filter) use ($trxCodeFilterMap) {
@@ -371,6 +398,7 @@ class TransactionReportController extends Controller
             'REFUND'                 => 'RFD',
             'pasti-cek-status'       => 'CST',
             'pasti-cek-balance'      => 'CBL',
+            'TOP_UP'                 => 'TPU',
             '__none__'               => 'NONE'
         ];
         $trxCodeFilterCodes = array_map(function ($filter) use ($trxCodeFilterMap) {
@@ -413,5 +441,38 @@ class TransactionReportController extends Controller
 
             return -1;
         }
+    }
+
+    private function applyClientTrxCodeFilter($query, array $trxCodeFilters): void
+    {
+        if (in_array('__none__', $trxCodeFilters, true)) {
+            $query->whereRaw('1=0');
+            return;
+        }
+
+        if (count($trxCodeFilters) === 0) {
+            return;
+        }
+
+        $query->where(function ($sub) use ($trxCodeFilters) {
+            foreach ($trxCodeFilters as $filter) {
+                if ($filter === 'pasti-prabayar:inquiry') {
+                    $sub->orWhere(function ($q) {
+                        $q->where('trx.transaction_code', '=', 'pasti-prabayar')
+                            ->where('trx.query_code', '=', 'inquiry');
+                    });
+                } else if ($filter === 'pasti-prabayar:purchase') {
+                    $sub->orWhere(function ($q) {
+                        $q->where('trx.transaction_code', '=', 'pasti-prabayar')
+                            ->where(function ($q2) {
+                                $q2->whereNull('trx.query_code')
+                                    ->orWhere('trx.query_code', '<>', 'inquiry');
+                            });
+                    });
+                } else {
+                    $sub->orWhere('trx.transaction_code', '=', $filter);
+                }
+            }
+        });
     }
 }

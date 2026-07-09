@@ -735,6 +735,10 @@
                                             <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodeCheckBalance" value="pasti-cek-balance">
                                             <label class="custom-control-label" for="trxCodeCheckBalance">CHECK BALANCE</label>
                                         </div>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input trx-code-filter" id="trxCodeTopUp" value="TOP_UP">
+                                            <label class="custom-control-label" for="trxCodeTopUp">TOPUP</label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
