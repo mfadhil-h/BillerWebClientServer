@@ -63,7 +63,7 @@
             <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
-                        <h5 class="card-title mb-0">Total Balance Today</h5>
+                        <h5 class="card-title mb-0">Total Top-up Today</h5>
                     </div>
                     <div class="card-body" align="right">
                         <span id="spanTotalBalanceToday">0</span>
@@ -110,7 +110,7 @@
             <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
-                        <h5 class="card-title mb-0">Total Balance This Month</h5>
+                        <h5 class="card-title mb-0">Total Top-up This Month</h5>
                     </div>
                     <div class="card-body" align="right">
                         <span id="spanTotalBalanceMonthly">0</span>
