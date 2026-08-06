@@ -27,35 +27,46 @@
         </div>
 
         <div class="row">
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Traffics Today (inq. excluded)</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanTrafficToday"></span>
+                        <span id="spanTrafficToday">0</span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Success Rate (inq. excluded)</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanSuccessRateToday"></span>
+                        <span id="spanSuccessRateToday">0.00 %</span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Usage Today</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanUsageToday"></span>
+                        <span id="spanUsageToday">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
+                <div class="card flex-fill w-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Total Balance Today</h5>
+                    </div>
+                    <div class="card-body" align="right">
+                        <span id="spanTotalBalanceToday">0</span>
                     </div>
                 </div>
             </div>
@@ -63,46 +74,57 @@
         </div>
 
         <div class="row">
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Traffics Month (inq. excluded)</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanTrafficMonthly"></span>
+                        <span id="spanTrafficMonthly">0</span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Success Rate (inq. excluded)</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanSuccessRateMonthly"></span>
+                        <span id="spanSuccessRateMonthly">0.00 %</span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Usage This Month</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanUsageMonthly"></span>
+                        <span id="spanUsageMonthly">0</span>
                     </div>
                 </div>
             </div>
 
-            <div class="col-4 col-xl-4 d-flex">
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
+                <div class="card flex-fill w-100">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Total Balance This Month</h5>
+                    </div>
+                    <div class="card-body" align="right">
+                        <span id="spanTotalBalanceMonthly">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3 d-flex">
                 <div class="card flex-fill w-100">
                     <div class="card-header">
                         <h5 class="card-title mb-0">Balance</h5>
                     </div>
                     <div class="card-body" align="right">
-                        <span id="spanBalance"></span>
+                        <span id="spanBalance">0</span>
                     </div>
                 </div>
             </div>
@@ -132,6 +154,24 @@
 
     <script>
         $(document).ready(function () {
+            function parseAjaxJson(data) {
+                if (typeof data === 'string') {
+                    return JSON.parse(data)
+                }
+
+                return data
+            }
+
+            function parseAjaxFirstRow(data) {
+                let jsonData = parseAjaxJson(data)
+
+                if (Array.isArray(jsonData) && jsonData.length > 0) {
+                    return jsonData[0]
+                }
+
+                return {}
+            }
+
             function startChart() {
                 let options = {
                     chart: {
@@ -191,7 +231,7 @@
                     processData: false,
                     contentType: false,
                     success: function(dataX) {
-                        let jsonData = JSON.parse(dataX)[0]
+                        let jsonData = parseAjaxFirstRow(dataX)
                         console.log(jsonData)
 
                         let totalTraffic = 0
@@ -216,6 +256,12 @@
                             usageValue = parseFloat(jsonData['trx_usage']).toLocaleString('en')
                         }
                         $('#spanUsageToday').text(usageValue)
+
+                        let totalBalanceToday = 0
+                        if (jsonData['balance_total'] > 0) {
+                            totalBalanceToday = parseFloat(jsonData['balance_total']).toLocaleString('en')
+                        }
+                        $('#spanTotalBalanceToday').text(totalBalanceToday)
                     },
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
@@ -233,7 +279,7 @@
                     processData: false,
                     contentType: false,
                     success: function(dataX) {
-                        let jsonData = JSON.parse(dataX)[0]
+                        let jsonData = parseAjaxFirstRow(dataX)
                         console.log(jsonData)
 
                         let totalTraffic = 0
@@ -258,6 +304,12 @@
                             usageValue = parseFloat(jsonData['trx_usage']).toLocaleString('en')
                         }
                         $('#spanUsageMonthly').text(usageValue)
+
+                        let totalBalanceMonthly = 0
+                        if (jsonData['balance_total'] > 0) {
+                            totalBalanceMonthly = parseFloat(jsonData['balance_total']).toLocaleString('en')
+                        }
+                        $('#spanTotalBalanceMonthly').text(totalBalanceMonthly)
                     },
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
@@ -274,7 +326,7 @@
                     processData: false,
                     contentType: false,
                     success: function(dataX) {
-                        let jsonData = JSON.parse(dataX)
+                        let jsonData = parseAjaxJson(dataX)
                         console.log(jsonData)
 
                         // Re-render the chart
@@ -302,7 +354,7 @@
                     processData: false,
                     contentType: false,
                     success: function(dataX) {
-                        let jsonData = JSON.parse(dataX)[0]
+                        let jsonData = parseAjaxFirstRow(dataX)
                         let balance = 0
                         if (jsonData['after_balance'] != null) {
                             balance = parseFloat(jsonData['after_balance']).toLocaleString('en')
