@@ -23,23 +23,25 @@ class DashboardController extends Controller
 
         $dataSummary = DB::table('transaction as trx')
             ->leftJoin('transaction_financial as trf', 'trx.tracecode', '=', 'trf.tracecode')
+            ->leftJoin('transaction_balance as trb', 'trx.tracecode', '=', 'trb.tracecode')
             ->select(
-                DB::raw('count(*) as traffic_all'),
-                DB::raw("sum(case when trx.final_trx_status = '000' or trx.final_trx_status = '002' then trf.prepaid_client_price +
+                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') then 1 else 0 end) as traffic_all"),
+                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then trf.prepaid_client_price +
                 trf.postpaid_nominal + trf.postpaid_penalty + postpaid_adminfee_total_to_enduser - postpaid_adminfee_share_to_client -
                 fee_titipan else 0 end) as trx_usage"),
-                DB::raw("sum(case when trx.final_trx_status = '000' or trx.final_trx_status = '002' then 1 else 0 end) as traffic_success"))
+                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then 1 else 0 end) as traffic_success"),
+                DB::raw("sum(case when trx.transaction_code = 'TOP_UP' and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then coalesce(trb.after_balance - trb.before_balance, trb.deduction, 0) else 0 end) as balance_total"))
             ->where('trx.trx_datetime', '>=', $dateStart)
             ->where('trx.trx_datetime', '<', $dateEnd)
             ->where('trx.client_id', '=', $clientId)
-            ->where('trx.query_code', '!=', 'inquiry')
             ->where(function ($query) {
                 $query->where('trx.transaction_code', '=', 'pasti-prabayar')
-                    ->orWhere('trx.transaction_code', '=', 'pasti-pembayaran');
+                    ->orWhere('trx.transaction_code', '=', 'pasti-pembayaran')
+                    ->orWhere('trx.transaction_code', '=', 'TOP_UP');
             })
-            ->get()->toJson();
+            ->get();
 
-        return $dataSummary;
+        return $dataSummary->toJson();
     }
 
     function getSummaryPerDay(Request $request): string {
@@ -52,23 +54,25 @@ class DashboardController extends Controller
 
         $dataSummary = DB::table('transaction as trx')
             ->leftJoin('transaction_financial as trf', 'trx.tracecode', '=', 'trf.tracecode')
+            ->leftJoin('transaction_balance as trb', 'trx.tracecode', '=', 'trb.tracecode')
             ->select(
-                DB::raw('count(*) as traffic_all'),
-                DB::raw("sum(case when trx.final_trx_status = '000' or trx.final_trx_status = '002' then trf.prepaid_client_price +
+                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') then 1 else 0 end) as traffic_all"),
+                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then trf.prepaid_client_price +
                 trf.postpaid_nominal + trf.postpaid_penalty + postpaid_adminfee_total_to_enduser - postpaid_adminfee_share_to_client -
                 fee_titipan else 0 end) as trx_usage"),
-                DB::raw("sum(case when trx.final_trx_status = '000' or trx.final_trx_status = '002' then 1 else 0 end) as traffic_success"))
+                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then 1 else 0 end) as traffic_success"),
+                DB::raw("sum(case when trx.transaction_code = 'TOP_UP' and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then coalesce(trb.after_balance - trb.before_balance, trb.deduction, 0) else 0 end) as balance_total"))
             ->where('trx.trx_datetime', '>=', $dateStart)
             ->where('trx.trx_datetime', '<', $dateEnd)
             ->where('trx.client_id', '=', $clientId)
-            ->where('trx.query_code', '!=', 'inquiry')
             ->where(function ($query) {
                 $query->where('trx.transaction_code', '=', 'pasti-prabayar')
-                    ->orWhere('trx.transaction_code', '=', 'pasti-pembayaran');
+                    ->orWhere('trx.transaction_code', '=', 'pasti-pembayaran')
+                    ->orWhere('trx.transaction_code', '=', 'TOP_UP');
             })
-            ->get()->toJson();
+            ->get();
 
-        return $dataSummary;
+        return $dataSummary->toJson();
     }
 
     function getTrafficChart(Request $request): string
