@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -14,6 +15,25 @@ class DashboardController extends Controller
         return view('dashboard');
     }
 
+    /**
+     * Cache dashboard results per client and period. The dashboard runs these aggregate
+     * queries on every page open, so repeated opens/refreshes must not hit the database
+     * again. Periods that already ended change rarely and are cached longer.
+     */
+    private function rememberDashboard(string $name, string $clientId, string $dateStart, string $dateEnd, \Closure $callback): string
+    {
+        $cacheKey = 'client_dashboard:' . $name . ':' . md5($clientId . '|' . $dateStart);
+        $ttlSeconds = strtotime($dateEnd) < time() ? 1800 : 120;
+
+        try {
+            return Cache::remember($cacheKey, $ttlSeconds, $callback);
+        } catch (\Throwable $e) {
+            Log::warning('Client dashboard cache failed: ' . $e->getMessage());
+
+            return $callback();
+        }
+    }
+
     function getSummaryPerMonth(Request $request): string {
         $clientId = Auth::user()->client_id;
         $date = $request->input('date');
@@ -21,27 +41,9 @@ class DashboardController extends Controller
         $dateStart = DateTime::createFromFormat('m/d/Y', $date)->format('Y-m-01 00:00:00');
         $dateEnd = DateTime::createFromFormat('m/d/Y', $date)->format('Y-m-t 23:59:59');
 
-        $dataSummary = DB::table('transaction as trx')
-            ->leftJoin('transaction_financial as trf', 'trx.tracecode', '=', 'trf.tracecode')
-            ->leftJoin('transaction_balance as trb', 'trx.tracecode', '=', 'trb.tracecode')
-            ->select(
-                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') then 1 else 0 end) as traffic_all"),
-                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then trf.prepaid_client_price +
-                trf.postpaid_nominal + trf.postpaid_penalty + postpaid_adminfee_total_to_enduser - postpaid_adminfee_share_to_client -
-                fee_titipan else 0 end) as trx_usage"),
-                DB::raw("sum(case when trx.query_code != 'inquiry' and (trx.transaction_code = 'pasti-prabayar' or trx.transaction_code = 'pasti-pembayaran') and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then 1 else 0 end) as traffic_success"),
-                DB::raw("sum(case when trx.transaction_code = 'TOP_UP' and (trx.final_trx_status = '000' or trx.final_trx_status = '002') then coalesce(trb.after_balance - trb.before_balance, trb.deduction, 0) else 0 end) as balance_total"))
-            ->where('trx.trx_datetime', '>=', $dateStart)
-            ->where('trx.trx_datetime', '<', $dateEnd)
-            ->where('trx.client_id', '=', $clientId)
-            ->where(function ($query) {
-                $query->where('trx.transaction_code', '=', 'pasti-prabayar')
-                    ->orWhere('trx.transaction_code', '=', 'pasti-pembayaran')
-                    ->orWhere('trx.transaction_code', '=', 'TOP_UP');
-            })
-            ->get();
-
-        return $dataSummary->toJson();
+        return $this->rememberDashboard('month', $clientId, $dateStart, $dateEnd, function () use ($clientId, $dateStart, $dateEnd) {
+            return $this->buildSummary($clientId, $dateStart, $dateEnd);
+        });
     }
 
     function getSummaryPerDay(Request $request): string {
@@ -51,7 +53,12 @@ class DashboardController extends Controller
         $dateStart = DateTime::createFromFormat('m/d/Y', $date)->format('Y-m-d 00:00:00');
         $dateEnd = DateTime::createFromFormat('m/d/Y', $date)->format('Y-m-d 23:59:59');
 
+        return $this->rememberDashboard('day', $clientId, $dateStart, $dateEnd, function () use ($clientId, $dateStart, $dateEnd) {
+            return $this->buildSummary($clientId, $dateStart, $dateEnd);
+        });
+    }
 
+    private function buildSummary(string $clientId, string $dateStart, string $dateEnd): string {
         $dataSummary = DB::table('transaction as trx')
             ->leftJoin('transaction_financial as trf', 'trx.tracecode', '=', 'trf.tracecode')
             ->leftJoin('transaction_balance as trb', 'trx.tracecode', '=', 'trb.tracecode')
@@ -87,7 +94,13 @@ class DashboardController extends Controller
         $dateEnd = DateTime::createFromFormat('m/d/Y', $date)->format('Y-m-d 23:59:59');
         $dateData = DateTime::createFromFormat('m/d/Y', $date)->format('Y-m-d');
 
+        return $this->rememberDashboard('traffic', $clientId, $dateStart, $dateEnd, function () use ($clientId, $dateStart, $dateEnd, $dateData) {
+            return $this->buildTrafficChart($clientId, $dateStart, $dateEnd, $dateData);
+        });
+    }
 
+    private function buildTrafficChart(string $clientId, string $dateStart, string $dateEnd, string $dateData): string
+    {
         $dataTraffic = DB::table('transaction as trx')
             ->leftJoin('client as ccc', 'trx.client_id', '=', 'ccc.client_id')
             ->select('trx.client_id', 'ccc.client_name',

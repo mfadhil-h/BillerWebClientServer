@@ -214,6 +214,21 @@
             });
 
             $('#btnView').on('click', function () {
+                // Block repeated clicks while the previous requests are still running
+                let btnView = $(this)
+                if (btnView.prop('disabled')) {
+                    return
+                }
+                btnView.prop('disabled', true)
+
+                let pendingRequests = 4
+                function finishRequest() {
+                    pendingRequests--
+                    if (pendingRequests <= 0) {
+                        btnView.prop('disabled', false)
+                    }
+                }
+
                 $.ajaxSetup({
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -263,6 +278,7 @@
                         }
                         $('#spanTotalBalanceToday').text(totalBalanceToday)
                     },
+                    complete: finishRequest,
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
                     },
@@ -311,6 +327,7 @@
                         }
                         $('#spanTotalBalanceMonthly').text(totalBalanceMonthly)
                     },
+                    complete: finishRequest,
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
                     },
@@ -338,6 +355,7 @@
                             }
                         }, true, true, true);
                     },
+                    complete: finishRequest,
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
                     },
@@ -362,6 +380,7 @@
                         $('#spanBalance').text(balance)
 
                     },
+                    complete: finishRequest,
                     fail: function(){
                         alert('Failed to get balance. Error occur.')
                     },

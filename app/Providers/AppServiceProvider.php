@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Database\PostgresConnector;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,7 +14,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        // Make the pgsql connection apply database.connections.pgsql.statement_timeout
+        $this->app->bind('db.connector.pgsql', PostgresConnector::class);
     }
 
     /**

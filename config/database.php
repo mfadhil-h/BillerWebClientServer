@@ -76,6 +76,7 @@ return [
             'prefix_indexes' => true,
             'schema' => 'public',
             'sslmode' => 'prefer',
+            'statement_timeout' => env('DB_STATEMENT_TIMEOUT', 120000), // ms, applied by App\Database\PostgresConnector
         ],
 
         'sqlsrv' => [
