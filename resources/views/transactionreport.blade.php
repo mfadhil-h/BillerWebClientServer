@@ -934,6 +934,21 @@
                 formData.append('startDate', $('#start_date').val())
                 formData.append('endDate', $('#end_date').val())
 
+                let $btnExport = $('#btnExportToCSV')
+                if ($btnExport.prop('disabled')) { return }
+                $btnExport.data('label', $btnExport.html())
+                    .prop('disabled', true)
+                    .html('<span class="pt-btn-spinner" aria-hidden="true"></span> Exporting…')
+
+                function exportFailed() {
+                    ptToast({
+                        type: 'error',
+                        title: 'Export failed',
+                        message: 'Failed to generate CSV report file. Please try again.',
+                        duration: 0
+                    })
+                }
+
                 $.ajax({
                     type: 'POST',
                     url: '/doExportCSV',
@@ -941,19 +956,24 @@
                     processData: false,
                     contentType: false,
                     success: function(dataX) {
-                        console.log(dataX)
-
                         if (dataX == '0') {
-                            alert('Exporting report to CSV is in progress. Please check in menu Transaction > Generated Report CSV later.')
+                            ptToast({
+                                type: 'success',
+                                title: 'Export started',
+                                html: 'Exporting report to CSV is in progress. Please check in menu ' +
+                                      '<a href="/transactioncsv">Transaction &rsaquo; Generated Report CSV</a> later.',
+                                duration: 12000
+                            })
                         } else {
-                            alert('Failed to generate CSV report file.')
+                            exportFailed()
                         }
                     },
-                    fail: function(){
-                        alert('Failed to generate CSV report file')
+                    error: function(xhr) {
+                        // 401/419 = session ended; the layout's session guard redirects to login.
+                        if (xhr.status !== 401 && xhr.status !== 419) { exportFailed() }
                     },
-                    error: function(){
-                        alert('Failed to generate CSV report file')
+                    complete: function() {
+                        $btnExport.prop('disabled', false).html($btnExport.data('label'))
                     }
                 })
             })

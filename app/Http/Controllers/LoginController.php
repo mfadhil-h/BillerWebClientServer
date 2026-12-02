@@ -25,6 +25,9 @@ class LoginController extends Controller
 
     public function doLogout() {
         Auth::logout();
-        return redirect(url()->previous());
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
+
+        return redirect('/login');
     }
 }

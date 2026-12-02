@@ -296,7 +296,7 @@ class TransactionReportController extends Controller
         $dataExported = DB::table('report_request_transaction')
             ->leftJoin('client', 'report_request_transaction.client_id', '=', 'client.client_id')
             ->select('request_id', 'request_datetime', 'username', 'start_datetime', 'end_datetime', 'report_request_transaction.client_id',
-                'report_request_transaction.client_id', 'search_keyword', 'search_parameter', 'is_generated', 'file_path', 'client.client_name')
+                'report_request_transaction.client_id', 'search_keyword', 'search_parameter', 'is_generated', 'file_path', 'expired_at', 'client.client_name')
             ->where('report_request_transaction.client_id', '=', $clientId)
             ->orderBy('request_datetime', 'desc');
 
@@ -311,7 +311,9 @@ class TransactionReportController extends Controller
             })
             ->editColumn('is_generated', function ($row) {
                 if ($row->is_generated === true) {
-                    return 'DONE';
+                    // The generator deletes the file after its retention period (expired_at)
+                    // and clears file_path, so a generated report without a file has expired.
+                    return empty($row->file_path) ? 'EXPIRED' : 'DONE';
                 } else {
                     return 'PROGRESS';
                 }

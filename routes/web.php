@@ -21,6 +21,17 @@ Route::get('/login', function () {
 
 Route::post('/doLogin', 'App\Http\Controllers\LoginController@doLogin');
 Route::get('/doLogout', 'App\Http\Controllers\LoginController@doLogout');
+// Lightweight check used by open pages to detect an ended session (returns 401 when signed out)
+Route::get('/session/check', function () {
+    return response()->json(['ok' => true]);
+})->middleware('authuser');
+
+// Fresh CSRF token for the login form, so a login page left open (or outlived by a
+// logout in another tab) does not post a stale token and hit "419 Page Expired".
+Route::get('/csrf-token', function () {
+    return response()->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-cache, no-store, must-revalidate, private');
+});
 
 Route::get('/dashboard', 'App\Http\Controllers\DashboardController@index')->middleware('authuser');
 Route::post('/getdailysummary', 'App\Http\Controllers\DashboardController@getSummaryPerDay')->middleware('authuser');

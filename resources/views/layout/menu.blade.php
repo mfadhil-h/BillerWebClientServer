@@ -1,62 +1,44 @@
-<div class="col-12 col-md-4 col-lg-3 col-xl-2">
-    <a class="card d-block d-md-none mt-4" data-toggle="collapse" data-target="#sidebar">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Menu</h5>
-        </div>
-    </a>
+<aside class="pt-sidebar">
+    <div class="pt-brand">
+        <a class="pt-brand-logo" href="/dashboard">
+            <img src="/images/LogoPasti.png" alt="Pintar">
+        </a>
+        <button type="button" class="pt-nav-toggle" data-toggle="collapse" data-target="#ptSidebarBody" aria-controls="ptSidebarBody" aria-expanded="false" aria-label="Toggle menu">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
 
-    <nav id="sidebar" class="collapse collapse-disabled-md sidebar sidebar-sticky">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">Client Report</h5>
-            </div>
-            <div class="sidebar-content">
-                <a href="/dashboard" class="sidebar-item">
-                    <i class="align-middle mr-1 fas fa-fw fa-home"></i> <span class="align-middle">Dashboard</span>
-                </a>
-                <a class="sidebar-item" href="#transaction" data-toggle="collapse">
-                    <i class="align-middle mr-1 fas fa-fw fa-desktop"></i> <span class="align-middle">Transaction</span>
-                </a>
-                <div class="sidebar-dropdown collapse" id="transaction" data-parent="#sidebar">
-                    <a class="sidebar-item" href="/transactionweb" >Transaction Report</a>
-                </div>
-                @if(Auth::user()->client_id == 'JSA201118021134')
-                <div class="sidebar-dropdown collapse" id="transaction" data-parent="#sidebar">
-                    <a class="sidebar-item" href="/topuppulsa">TopUp Pulsa</a>
-                </div>
-                @endif
-                <div class="sidebar-dropdown collapse" id="transaction" data-parent="#sidebar">
-                    <a class="sidebar-item" href="/transactioncsv" >Generated CSV Report</a>
-                </div>
-            </div>
-        </div>
+    <div class="pt-sidebar-body collapse" id="ptSidebarBody">
+        <nav class="pt-nav" aria-label="Main">
+            <a href="/dashboard" class="pt-nav-link {{ request()->is('dashboard') ? 'active' : '' }}" @if(request()->is('dashboard')) aria-current="page" @endif>
+                <i class="fas fa-th-large"></i> <span>Dashboard</span>
+            </a>
 
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">Routing</h5>
-            </div>
-            <div class="sidebar-content">
-                <a class="sidebar-item" href="#routing" data-toggle="collapse">
-                    <i class="align-middle mr-1 fas fa-fw fa-desktop"></i> <span class="align-middle">Routing</span>
-                </a>
-                <div class="sidebar-dropdown collapse" id="routing" data-parent="#sidebar">
-                    <a class="sidebar-item" href="/routinglist" >Routing List</a>
-                </div>
-            </div>
-        </div>
+            <div class="pt-nav-label">Transactions</div>
+            <a href="/transactionweb" class="pt-nav-link {{ request()->is('/') || request()->is('transactionweb') ? 'active' : '' }}" @if(request()->is('/') || request()->is('transactionweb')) aria-current="page" @endif>
+                <i class="fas fa-list-ul"></i> <span>Transaction Report</span>
+            </a>
+            @if(Auth::user()->client_id == 'JSA201118021134')
+            <a href="/topuppulsa" class="pt-nav-link {{ request()->is('topuppulsa') ? 'active' : '' }}" @if(request()->is('topuppulsa')) aria-current="page" @endif>
+                <i class="fas fa-mobile-alt"></i> <span>Top Up Pulsa</span>
+            </a>
+            @endif
+            <a href="/transactioncsv" class="pt-nav-link {{ request()->is('transactioncsv') ? 'active' : '' }}" @if(request()->is('transactioncsv')) aria-current="page" @endif>
+                <i class="fas fa-file-download"></i> <span>Exported CSV</span>
+            </a>
 
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title mb-0">BPJS</h5>
-            </div>
-            <div class="sidebar-content">
-                <a class="sidebar-item" href="#BPJS" data-toggle="collapse">
-                    <i class="align-middle mr-1 fas fa-fw fa-desktop"></i> <span class="align-middle">AutoDebet</span>
-                </a>
-                <div class="sidebar-dropdown collapse" id="BPJS" data-parent="#sidebar">
-                    <a class="sidebar-item" href="/autodebetbpjs">AutoDebet BPJSKes</a>
-                </div>
-            </div>
+            <div class="pt-nav-label">Configuration</div>
+            <a href="/routinglist" class="pt-nav-link {{ request()->is('routinglist') ? 'active' : '' }}" @if(request()->is('routinglist')) aria-current="page" @endif>
+                <i class="fas fa-code-branch"></i> <span>Routing List</span>
+            </a>
+            <a href="/autodebetbpjs" class="pt-nav-link {{ request()->is('autodebetbpjs') ? 'active' : '' }}" @if(request()->is('autodebetbpjs')) aria-current="page" @endif>
+                <i class="fas fa-shield-alt"></i> <span>AutoDebet BPJS Kes</span>
+            </a>
+        </nav>
+
+        <div class="pt-balance-mini">
+            <small>Balance</small>
+            <strong id="ptSideBalance">–</strong>
         </div>
-    </nav>
-</div>
+    </div>
+</aside>

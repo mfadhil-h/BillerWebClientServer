@@ -1,156 +1,88 @@
 @extends('layout.app')
 
 @section('content')
-    <div class="col-12 col-md-8 col-lg-9 col-xl-10 pl-lg-4">
-        <div class="row">
-            <div class="col-12 col-xl-12 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Period</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <div class="form-group row">
-                            <label for="trxDate" class="col-sm-4 col-form-label">Transaction Date</label>
-                            <div class="col-sm-8">
-                                <input type="text" class="form-control pull-right" id="trxDate">
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-sm-12 clearfix">
-                                <button type="submit" class="btn btn-info float-right" id="btnView"><i class="fa fa-search"></i> View</button>
-                            </div>
-                        </div>
-                    </div>
+    <div class="col-12">
+        <div class="pt-toolbar">
+            <h1 class="pt-page-title">Overview</h1>
+            <div class="pt-toolbar-actions">
+                <label for="trxDate" class="sr-only">Transaction Date</label>
+                <div class="pt-date">
+                    <i class="far fa-calendar-alt"></i>
+                    <input type="text" class="form-control" id="trxDate">
                 </div>
+                <button type="submit" class="btn btn-primary" id="btnView"><i class="fas fa-sync-alt mr-1"></i> View</button>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Traffics Today (inq. excluded)</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanTrafficToday">0</span>
-                    </div>
-                </div>
+        <div class="pt-section-label">Today</div>
+        <div class="pt-grid">
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Traffic</span><span class="pt-kpi-tag">TRX</span></div>
+                <div class="pt-kpi-value" id="spanTrafficToday">0</div>
+                <div class="pt-kpi-sub">Inquiry excluded</div>
             </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Success Rate (inq. excluded)</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanSuccessRateToday">0.00 %</span>
-                    </div>
-                </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Success rate</span><span class="pt-kpi-tag is-ok">OK</span></div>
+                <div class="pt-kpi-value" id="spanSuccessRateToday">0.00 %</div>
+                <div class="pt-kpi-sub">Inquiry excluded</div>
             </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Usage Today</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanUsageToday">0</span>
-                    </div>
-                </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Usage</span><span class="pt-kpi-tag is-money">IDR</span></div>
+                <div class="pt-kpi-value" id="spanUsageToday">0</div>
+                <div class="pt-kpi-sub">Balance deducted today</div>
             </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Total Top-up Today</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanTotalBalanceToday">0</span>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="row">
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Traffics Month (inq. excluded)</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanTrafficMonthly">0</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Success Rate (inq. excluded)</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanSuccessRateMonthly">0.00 %</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Usage This Month</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanUsageMonthly">0</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Total Top-up This Month</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanTotalBalanceMonthly">0</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Balance</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <span id="spanBalance">0</span>
-                    </div>
-                </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Top-up</span><span class="pt-kpi-tag is-neutral">IN</span></div>
+                <div class="pt-kpi-value" id="spanTotalBalanceToday">0</div>
+                <div class="pt-kpi-sub">Total top-up today</div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-12 col-xl-12 d-flex">
-                <div class="card flex-fill w-100">
-                    <div class="card-header">
-                        <h5 class="card-title mb-0">Traffics Summary (inq. excluded)</h5>
-                    </div>
-                    <div class="card-body" align="right">
-                        <div id="trafficsChart">
-
-
-                        </div>
-                    </div>
-                </div>
+        <div class="pt-section-label">This month</div>
+        <div class="pt-grid is-five">
+            <div class="pt-kpi is-hero">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Available balance</span></div>
+                <div class="pt-kpi-value" id="spanBalance">0</div>
+                <div class="pt-kpi-sub">Current client balance</div>
+            </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Traffic</span><span class="pt-kpi-tag">TRX</span></div>
+                <div class="pt-kpi-value" id="spanTrafficMonthly">0</div>
+                <div class="pt-kpi-sub">Inquiry excluded</div>
+            </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Success rate</span><span class="pt-kpi-tag is-ok">OK</span></div>
+                <div class="pt-kpi-value" id="spanSuccessRateMonthly">0.00 %</div>
+                <div class="pt-kpi-sub">Inquiry excluded</div>
+            </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Usage</span><span class="pt-kpi-tag is-money">IDR</span></div>
+                <div class="pt-kpi-value" id="spanUsageMonthly">0</div>
+                <div class="pt-kpi-sub">Balance deducted this month</div>
+            </div>
+            <div class="pt-kpi">
+                <div class="pt-kpi-head"><span class="pt-kpi-label">Top-up</span><span class="pt-kpi-tag is-neutral">IN</span></div>
+                <div class="pt-kpi-value" id="spanTotalBalanceMonthly">0</div>
+                <div class="pt-kpi-sub">Total top-up this month</div>
             </div>
         </div>
 
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Traffic summary <small class="text-muted font-weight-normal">· inquiry excluded</small></h5>
+            </div>
+            <div class="card-body">
+                <div id="trafficsChart"></div>
+            </div>
+        </div>
     </div>
 @endsection
 
 @section('jscript')
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    {{-- app.js bundles an old ApexCharts and sets a global window.Apex config that breaks
+         newer versions (the chart never rendered). Reset it and pin the CDN version. --}}
+    <script>window.Apex = {};</script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
 
     <script>
         $(document).ready(function () {
@@ -176,9 +108,18 @@
                 let options = {
                     chart: {
                         id: 'trafficChart',
-                        height: 500,
-                        type: 'area'
+                        height: 360,
+                        type: 'area',
+                        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+                        toolbar: { show: false }
                     },
+                    colors: ['#0B2A78', '#8FA3D6', '#FF7A00'],
+                    fill: {
+                        type: 'gradient',
+                        gradient: { shadeIntensity: 1, opacityFrom: 0.25, opacityTo: 0.02 }
+                    },
+                    grid: { borderColor: '#EEF1F7' },
+                    legend: { position: 'top', horizontalAlign: 'right' },
                     series: [{
                         name: ' ',
                         data: [0, 0, 0, 0, 0, 0, 0]
@@ -221,11 +162,36 @@
                 }
                 btnView.prop('disabled', true)
 
+                // Loading state: skeleton on every figure, overlay on the chart, spinner on the button
+                const groups = {
+                    daily: '#spanTrafficToday, #spanSuccessRateToday, #spanUsageToday, #spanTotalBalanceToday',
+                    monthly: '#spanTrafficMonthly, #spanSuccessRateMonthly, #spanUsageMonthly, #spanTotalBalanceMonthly',
+                    balance: '#spanBalance'
+                }
+                function setGroupLoading(selector, on) {
+                    $(selector).toggleClass('is-loading', on).attr('aria-busy', on ? 'true' : 'false')
+                }
+                function setChartLoading(on) {
+                    let card = $('#trafficsChart').closest('.card')
+                    card.toggleClass('is-loading', on).attr('aria-busy', on ? 'true' : 'false')
+                    card.find('.pt-chart-loading').remove()
+                    if (on) {
+                        card.find('.card-body').append('<div class="pt-chart-loading" role="status"><span class="pt-chart-spinner" aria-hidden="true"></span>Calculating traffic…</div>')
+                    }
+                }
+                Object.values(groups).forEach(function (sel) { setGroupLoading(sel, true) })
+                setChartLoading(true)
+                if (!btnView.data('label')) {
+                    btnView.data('label', btnView.html())
+                }
+                btnView.html('<span class="pt-btn-spinner" aria-hidden="true"></span> Calculating…')
+
                 let pendingRequests = 4
                 function finishRequest() {
                     pendingRequests--
                     if (pendingRequests <= 0) {
                         btnView.prop('disabled', false)
+                        btnView.html(btnView.data('label'))
                     }
                 }
 
@@ -278,7 +244,7 @@
                         }
                         $('#spanTotalBalanceToday').text(totalBalanceToday)
                     },
-                    complete: finishRequest,
+                    complete: function () { setGroupLoading(groups.daily, false); finishRequest() },
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
                     },
@@ -327,7 +293,7 @@
                         }
                         $('#spanTotalBalanceMonthly').text(totalBalanceMonthly)
                     },
-                    complete: finishRequest,
+                    complete: function () { setGroupLoading(groups.monthly, false); finishRequest() },
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
                     },
@@ -348,14 +314,19 @@
 
                         // Re-render the chart
                         ApexCharts.exec('trafficChart', 'updateOptions', {
-                            series: jsonData['seriesData'],
+                            series: (jsonData['seriesData'] || []).map(function (serie) {
+                                // "Client Name --- SUCCESS" -> "Success" (one client per dashboard)
+                                let parts = String(serie.name).split(' --- ')
+                                let label = parts.length > 1 ? parts[parts.length - 1] : serie.name
+                                return { name: label.charAt(0) + label.slice(1).toLowerCase(), data: serie.data }
+                            }),
                             xaxis: {
                                 type: 'datetime',
                                 categories: jsonData['axisData']
                             }
                         }, true, true, true);
                     },
-                    complete: finishRequest,
+                    complete: function () { setChartLoading(false); finishRequest() },
                     fail: function(){
                         alert('Failed to get chart data. Error occur.')
                     },
@@ -380,7 +351,7 @@
                         $('#spanBalance').text(balance)
 
                     },
-                    complete: finishRequest,
+                    complete: function () { setGroupLoading(groups.balance, false); finishRequest() },
                     fail: function(){
                         alert('Failed to get balance. Error occur.')
                     },
