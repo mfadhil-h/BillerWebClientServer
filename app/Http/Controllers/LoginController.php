@@ -15,7 +15,7 @@ class LoginController extends Controller
     public function doLogin(Request $request) {
         if (Auth::attempt($request->only('email', 'password'))) {
             Auditrail::save_auditrail(Auth::user()->email, $request->ip(), "LOGIN", "DO LOGIN || SUCCESS", $request->getHttpHost());
-            return redirect('/transactionweb');
+            return redirect('/dashboard');
         }
 
         //return redirect('/login');
